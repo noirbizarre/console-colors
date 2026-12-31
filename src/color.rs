@@ -34,6 +34,8 @@ pub enum ColorLevel {
 // A new indicator adds a variant, which must not break callers.
 #[non_exhaustive]
 pub enum Source {
+    /// The [`ColorChoice`](crate::ColorChoice) of the user disabled or forced color.
+    Choice,
     /// `NO_COLOR` disabled color.
     NoColor,
     /// `FORCE_COLOR` disabled color, chose the level or forced color on.

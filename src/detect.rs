@@ -1,14 +1,14 @@
 //! The precedence policy.
 
-use crate::{ColorLevel, ColorSupport, Context, Source, Stream};
+use crate::{ColorChoice, ColorLevel, ColorSupport, Context, Source, Stream};
 
 #[cfg(test)]
 mod tests;
 
 /// Detects the color support of stdout.
 ///
-/// The environment is read on every call.
-/// Store the result when it is needed often:
+/// The environment and the [recorded choice](crate::set_color_choice) are read on every call.
+/// Store the result when it is needed often, after recording the choice:
 ///
 /// ```
 /// use std::sync::LazyLock;
@@ -67,7 +67,14 @@ pub fn detect_with(context: &Context) -> ColorSupport {
 
 /// Applies the explicit user settings, then falls back to the terminal capability.
 fn resolve(context: &Context) -> (ColorLevel, Source) {
-    // First, so that a user who asked for no color never receives escape codes.
+    // Before every variable: an option typed for one command is more specific than the environment.
+    match context.choice {
+        ColorChoice::Never => return (ColorLevel::None, Source::Choice),
+        ColorChoice::Always => return (forced_level(context), Source::Choice),
+        ColorChoice::Auto => {}
+    }
+
+    // First of the variables, so that a user who asked for no color never receives escape codes.
     if context.get("NO_COLOR").is_some() {
         return (ColorLevel::None, Source::NoColor);
     }

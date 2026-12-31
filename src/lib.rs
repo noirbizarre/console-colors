@@ -20,18 +20,23 @@
 //! An empty variable counts as unset, including `NO_COLOR=`.
 //! The first matching rule decides:
 //!
-//! 1. `NO_COLOR` set to any other value, including `0` and `false`: no color.
-//! 2. `FORCE_COLOR`:
+//! 1. The [`ColorChoice`] of the user:
+//!    - [`Never`](ColorChoice::Never): no color.
+//!    - [`Always`](ColorChoice::Always): color is forced at the detected level,
+//!      or with 16 colors when the detected level is no color.
+//!    - [`Auto`](ColorChoice::Auto), the default: the next rules apply.
+//! 2. `NO_COLOR` set to any other value, including `0` and `false`: no color.
+//! 3. `FORCE_COLOR`:
 //!    - A number, written with digits only, sets an exact level whatever the terminal supports:
 //!      `0` is no color, `1` is 16 colors, `2` is 256 colors, and `3` or more is truecolor.
 //!    - `false`: no color.
 //!      This is an extension of this crate's policy, and only the lowercase spelling is recognized.
 //!    - Any other value, such as `true` or `yes`: color is forced at the detected level,
 //!      or with 16 colors when the detected level is no color.
-//! 3. `CLICOLOR_FORCE` set to a value other than `0`: same as `FORCE_COLOR=true`.
-//! 4. `CLICOLOR=0`: no color.
-//! 5. The output is not a terminal: no color, including in CI.
-//! 6. The detected level.
+//! 4. `CLICOLOR_FORCE` set to a value other than `0`: same as `FORCE_COLOR=true`.
+//! 5. `CLICOLOR=0`: no color.
+//! 6. The output is not a terminal: no color, including in CI.
+//! 7. The detected level.
 //!
 //! ## Detected level
 //!
@@ -71,8 +76,33 @@
 //!
 //! # Application options
 //!
-//! A `--color` option or a configuration file should take priority over this library:
-//! apply it first, and call the library only for the automatic choice.
+//! An application with a `--color` option or a color setting records it with [`set_color_choice`],
+//! so that every library that detects colors with this crate follows it.
+//! Only the application records the choice, never a library.
+//! [no-color.org](https://no-color.org/) says that command-line arguments should override `NO_COLOR`.
+//!
+//! With the derive API of `clap`:
+//!
+//! ```rust,ignore
+//! use clap::Parser;
+//! use console_colors::{ColorChoice, set_color_choice};
+//!
+//! #[derive(Parser)]
+//! struct Cli {
+//!     /// When to use color.
+//!     #[arg(long, default_value = "auto", global = true)]
+//!     color: clap::ColorChoice,
+//! }
+//!
+//! let cli = Cli::parse();
+//! set_color_choice(match cli.color {
+//!     clap::ColorChoice::Auto => ColorChoice::Auto,
+//!     clap::ColorChoice::Always => ColorChoice::Always,
+//!     clap::ColorChoice::Never => ColorChoice::Never,
+//! });
+//! ```
+//!
+//! `clap` prints help and argument errors while it parses, before the choice is recorded.
 //!
 //! # Windows
 //!
@@ -83,10 +113,12 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod choice;
 mod color;
 mod context;
 mod detect;
 
+pub use choice::{ColorChoice, set_color_choice};
 pub use color::{ColorLevel, ColorSupport, Source};
 pub use context::{Context, Stream};
 pub use detect::{detect, detect_stream, detect_with};

@@ -4,6 +4,9 @@ use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::IsTerminal;
 
+use crate::ColorChoice;
+use crate::choice::recorded;
+
 /// Every variable the detection reads.
 ///
 /// [`Context::from_env`] copies these and nothing else, so that a context never holds unrelated secrets.
@@ -53,10 +56,11 @@ pub struct Context {
     variables: BTreeMap<String, OsString>,
     pub(crate) terminal: bool,
     pub(crate) windows: bool,
+    pub(crate) choice: ColorChoice,
 }
 
 impl Context {
-    /// An empty context: no variable, not a terminal and not Windows.
+    /// An empty context: no variable, not a terminal, not Windows and [`ColorChoice::Auto`].
     ///
     /// Nothing is read from the process, so the same calls give the same result on every machine.
     #[must_use]
@@ -64,7 +68,7 @@ impl Context {
         Self::default()
     }
 
-    /// The environment variables and operating system of the current process.
+    /// The environment variables, operating system and recorded [`ColorChoice`] of the current process.
     ///
     /// The output is not a terminal until [`terminal`](Self::terminal) says otherwise,
     /// because only the caller knows which output it writes to.
@@ -80,7 +84,8 @@ impl Context {
     /// ```
     #[must_use]
     pub fn from_env() -> Self {
-        let context = Self::new().windows(cfg!(windows));
+        // With the choice, so that detecting another output does not lose the option of the user.
+        let context = Self::new().windows(cfg!(windows)).choice(recorded());
         VARIABLES.into_iter().fold(context, |context, name| {
             // `var_os` keeps a value that is not valid UTF-8, which `var` would report as an error.
             match std::env::var_os(name) {
@@ -115,6 +120,13 @@ impl Context {
     #[must_use]
     pub fn windows(mut self, windows: bool) -> Self {
         self.windows = windows;
+        self
+    }
+
+    /// Sets the choice of the user, without changing the choice of the process.
+    #[must_use]
+    pub fn choice(mut self, choice: ColorChoice) -> Self {
+        self.choice = choice;
         self
     }
 

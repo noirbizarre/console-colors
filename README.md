@@ -52,27 +52,44 @@ let context = Context::new().terminal(true).var("COLORTERM", "truecolor");
 assert_eq!(detect_with(&context).level(), ColorLevel::TrueColor);
 ```
 
-## Environment variables
+## Color option
+
+An application with a `--color` option records the value once, before the first detection.
+Every library that detects colors with `console-colors` then follows it.
+Only the application records the choice, never a library.
+
+```rust
+use console_colors::{ColorChoice, set_color_choice};
+
+set_color_choice(ColorChoice::Never);
+assert!(!console_colors::detect().has_color());
+```
+
+The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
+
+## Precedence
 
 The first matching rule decides.
 An empty variable counts as unset, including `NO_COLOR=`.
 
 | Priority | Condition | Result |
 | --- | --- | --- |
-| 1 | `NO_COLOR` has any other value, including `0` and `false` | No color |
-| 2 | `FORCE_COLOR` is the number `0`, or `false` | No color |
-| 2 | `FORCE_COLOR` is the number `1`, `2`, or `3` or more | Exactly 16 colors, 256 colors, truecolor |
-| 2 | `FORCE_COLOR` is another value | Detected level, or 16 colors if none is detected |
-| 3 | `CLICOLOR_FORCE` is set to a value other than `0` | Same as the row above |
-| 4 | `CLICOLOR` is `0` | No color |
-| 5 | The output is not a terminal | No color, including in CI |
-| 6 | Otherwise | Level detected from `TERM`, `COLORTERM`, `TERM_PROGRAM` and `CI` |
+| 1 | The application recorded `Never` | No color |
+| 1 | The application recorded `Always` | Detected level, or 16 colors if none is detected |
+| 2 | `NO_COLOR` has any other value, including `0` and `false` | No color |
+| 3 | `FORCE_COLOR` is the number `0`, or `false` | No color |
+| 3 | `FORCE_COLOR` is the number `1`, `2`, or `3` or more | Exactly 16 colors, 256 colors, truecolor |
+| 3 | `FORCE_COLOR` is another value | Detected level, or 16 colors if none is detected |
+| 4 | `CLICOLOR_FORCE` is set to a value other than `0` | Same as the row above |
+| 5 | `CLICOLOR` is `0` | No color |
+| 6 | The output is not a terminal | No color, including in CI |
+| 7 | Otherwise | Level detected from `TERM`, `COLORTERM`, `TERM_PROGRAM` and `CI` |
 
 A number is a value written with digits only.
 `FORCE_COLOR=false` is an extension of this crate's policy, and only the lowercase spelling disables color.
 
 A `TERM` without color support, such as `dumb` or the monochrome DEC terminals (`vt52`, `vt320`), has no color
-unless a variable forces it.
+unless a variable or the application forces it.
 The [API documentation](https://docs.rs/console-colors) describes how the level is detected.
 
 Three choices differ from some other tools or published standards:
@@ -84,7 +101,7 @@ Three choices differ from some other tools or published standards:
   The example code of [force-color.org](https://force-color.org/) does the opposite.
 - `FORCE_COLOR=0` and `FORCE_COLOR=false` disable color.
   [force-color.org](https://force-color.org/) says that any non-empty value forces color, regardless of the value.
-- A CI job without a terminal has no color unless `FORCE_COLOR` or `CLICOLOR_FORCE` forces it.
+- A CI job without a terminal has no color unless `FORCE_COLOR`, `CLICOLOR_FORCE` or the application forces it.
 
 ## Contributing
 

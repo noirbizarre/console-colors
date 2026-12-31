@@ -426,6 +426,70 @@ fn the_last_value_of_a_variable_replaces_the_previous_one() {
     check(&context, Ansi16, Source::Term);
 }
 
+/// Settings that disable color, force it or choose a level.
+const EVERY_SETTING: [(&str, &str); 7] = [
+    ("NO_COLOR", "1"),
+    ("FORCE_COLOR", "0"),
+    ("FORCE_COLOR", "3"),
+    ("FORCE_COLOR", "true"),
+    ("CLICOLOR_FORCE", "1"),
+    ("CLICOLOR", "0"),
+    ("CI", "true"),
+];
+
+#[test]
+fn a_never_choice_wins_over_every_variable() {
+    for setting in EVERY_SETTING {
+        for terminal in [true, false] {
+            let context = context(terminal, &[setting, ("COLORTERM", "truecolor")]);
+            check(&context.choice(ColorChoice::Never), OFF, Source::Choice);
+        }
+    }
+}
+
+#[test]
+fn an_always_choice_wins_over_every_variable() {
+    for setting in EVERY_SETTING {
+        for terminal in [true, false] {
+            let context = context(terminal, &[setting, ("TERM", "xterm-256color")]);
+            check(
+                &context.choice(ColorChoice::Always),
+                Ansi256,
+                Source::Choice,
+            );
+        }
+    }
+}
+
+#[test]
+fn an_always_choice_keeps_the_detected_level_and_has_color_on_any_terminal() {
+    for (term, level) in [
+        ("linux", Ansi8),
+        ("xterm", Ansi16),
+        ("xterm-kitty", TrueColor),
+        ("dumb", Ansi16),
+        ("vt320", Ansi16),
+    ] {
+        let context = context(false, &[("TERM", term)]);
+        check(&context.choice(ColorChoice::Always), level, Source::Choice);
+    }
+    check(
+        &Context::new().choice(ColorChoice::Always),
+        Ansi16,
+        Source::Choice,
+    );
+}
+
+#[test]
+fn an_auto_choice_leaves_the_variables_in_charge() {
+    let context = context(true, &[("NO_COLOR", "1")]).choice(ColorChoice::Auto);
+    check(&context, OFF, Source::NoColor);
+    assert_eq!(
+        Context::new(),
+        Context::new().choice(ColorChoice::default())
+    );
+}
+
 #[test]
 fn a_result_reports_whether_the_output_is_a_terminal() {
     assert!(detect_with(&context(true, &[])).is_terminal());
