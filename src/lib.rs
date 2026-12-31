@@ -72,7 +72,8 @@
 //!   and the example code of [force-color.org](https://force-color.org/) does the opposite.
 //! - [force-color.org](https://force-color.org/) says that any non-empty `FORCE_COLOR` forces color.
 //!   Here, `0` and `false` disable it.
-//! - A CI job that displays colored logs without a terminal needs `FORCE_COLOR` or `CLICOLOR_FORCE`.
+//! - A CI job that displays colored logs without a terminal needs `FORCE_COLOR`, `CLICOLOR_FORCE`
+//!   or [`ColorChoice::Always`].
 //!
 //! # Application options
 //!

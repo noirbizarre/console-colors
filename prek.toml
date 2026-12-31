@@ -74,3 +74,13 @@ pass_filenames = false
 # Add architecture guards and other project-only hooks below this line.
 # The template owns everything above it and will keep updating it.
 # Everything here is yours, and Git's 3-way merge preserves it across `git tpl update`.
+
+[[repos.hooks]]
+id = "no-runtime-dependencies"
+name = "no runtime dependencies"
+language = "system"
+# `cargo tree` prints the crate itself on the first line, and one more line for each dependency.
+# Every target and feature, so that a platform-specific or optional dependency is found too.
+entry = "bash -c 'tree=$(cargo tree --edges normal,build --target all --all-features --depth 1 --prefix none) && test $(echo \"$tree\" | wc -l) -eq 1 || { echo \"$tree\"; echo \"Runtime dependencies are not allowed, see AGENTS.md.\"; exit 1; }'"
+files = "^Cargo\\.toml$"
+pass_filenames = false

@@ -21,8 +21,13 @@ checks is a comment, and it will be violated.
    `src/detect/tests.rs`.
 3. **Tests never depend on the process environment**: they build a `Context`, record a choice that overrides it,
    or set every variable themselves in a test binary of their own.
-4. **No runtime dependencies.** Development dependencies only serve the examples and the Windows test.
-5. **`unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
+   The last check of `tests/choice.rs` is the exception: it reads the environment
+   to compare `detect()` with `detect_with()`, and expects no specific color level.
+4. **No runtime dependencies** — enforced by the `no-runtime-dependencies` hook in `prek.toml`.
+   Development dependencies only serve the examples, the documentation tests
+   and the Windows test.
+5. **In the library, `unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
+   `tests/windows.rs` also uses `unsafe` code, to create consoles and change the environment.
 
 A change to the precedence rules updates the crate documentation in `lib.rs`, the README and the tests together.
 
@@ -37,6 +42,12 @@ src/
 ├── detect.rs       the precedence policy
 ├── windows.rs      the activation of ANSI sequences in Windows consoles
 └── detect/tests.rs the detection tests
+tests/
+├── choice.rs       the choice recorded for the process
+└── windows.rs      the activation in real Windows consoles
+examples/
+├── clap.rs         the colors of `clap` help and errors
+└── console.rs      the detected result applied to `console`
 ```
 
 There is no binary. Anything `pub` in `lib.rs` is public API, so keep the

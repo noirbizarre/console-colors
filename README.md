@@ -121,7 +121,7 @@ An empty variable counts as unset, including `NO_COLOR=`.
 | 4 | `CLICOLOR_FORCE` is set to a value other than `0` | Same as the row above |
 | 5 | `CLICOLOR` is `0` | No color |
 | 6 | The output is not a terminal | No color, including in CI |
-| 7 | Otherwise | Level detected from `TERM`, `COLORTERM`, `TERM_PROGRAM` and `CI` |
+| 7 | Otherwise | Level detected from `TERM`, `COLORTERM`, `TERM_PROGRAM`, `CLICOLOR`, `CI` and whether the system is Windows |
 
 A number is a value written with digits only.
 `FORCE_COLOR=false` is an extension of this crate's policy, and only the lowercase spelling disables color.

@@ -7,6 +7,7 @@ mod tests;
 
 /// Detects the color support of stdout.
 ///
+/// On Windows, a result with color [enables ANSI sequences](crate#windows) in the console of stdout.
 /// The environment and the [recorded choice](crate::set_color_choice) are read on every call.
 /// Store the result when it is needed often, after recording the choice:
 ///
