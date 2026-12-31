@@ -18,8 +18,9 @@
 
 ---
 
-<!-- One paragraph: what this does and why it exists. Lead with the problem, -->
-<!-- not the implementation. -->
+A terminal application needs to know which colors the terminal can display before it writes colored output.
+`console-colors` is a Rust library for this detection.
+The detection API is not written yet.
 
 ## Installation
 
