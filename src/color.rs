@@ -58,6 +58,8 @@ pub enum Source {
     Hint,
     /// No variable indicated color support.
     Default,
+    /// The Windows console of the stream cannot interpret ANSI sequences.
+    UnsupportedConsole,
 }
 
 /// The color support resolved for one output.

@@ -491,6 +491,30 @@ fn an_auto_choice_leaves_the_variables_in_charge() {
 }
 
 #[test]
+fn a_refusing_console_removes_color_from_an_automatic_result() {
+    for variables in [&[("TERM", "xterm")][..], &[("COLORTERM", "truecolor")]] {
+        let support = refused(detect_with(&context(true, variables)));
+        assert_eq!(
+            (support.level(), support.source()),
+            (OFF, Source::UnsupportedConsole)
+        );
+        assert!(support.is_terminal());
+    }
+}
+
+#[test]
+fn a_refusing_console_does_not_change_a_forced_result() {
+    for context in [
+        context(true, &[("FORCE_COLOR", "2")]),
+        context(true, &[("CLICOLOR_FORCE", "1")]),
+        context(true, &[]).choice(ColorChoice::Always),
+    ] {
+        let support = detect_with(&context);
+        assert_eq!(refused(support), support);
+    }
+}
+
+#[test]
 fn a_result_reports_whether_the_output_is_a_terminal() {
     assert!(detect_with(&context(true, &[])).is_terminal());
     assert!(!detect_with(&context(false, &[])).is_terminal());

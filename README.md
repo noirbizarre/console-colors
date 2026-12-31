@@ -67,6 +67,15 @@ assert!(!console_colors::detect().has_color());
 
 The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
 
+## Windows consoles
+
+`detect()` and `detect_stream()` enable ANSI sequences in the Windows console of the stream they check,
+when the result has color.
+An application needs no separate step, and the detection can therefore change the console mode.
+
+`detect_with()` never changes a console.
+The [API documentation](https://docs.rs/console-colors) describes what happens when a console refuses the mode.
+
 ## Use with `console` and `clap`
 
 `console` and `clap` read the environment themselves, so an application gives them the detected result.
