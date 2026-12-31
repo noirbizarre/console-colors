@@ -48,6 +48,7 @@ tests/
 examples/
 ├── clap.rs         the colors of `clap` help and errors
 └── console.rs      the detected result applied to `console`
+docs/adr/           the Architecture Decision Records
 ```
 
 There is no binary. Anything `pub` in `lib.rs` is public API, so keep the

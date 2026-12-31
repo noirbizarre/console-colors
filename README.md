@@ -155,6 +155,7 @@ Three choices differ from some other tools or published standards:
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
+The [Architecture Decision Records](docs/adr/README.md) explain why the crate is designed this way.
 
 ## License
 
