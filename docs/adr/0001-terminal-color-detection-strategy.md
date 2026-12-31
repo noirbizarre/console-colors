@@ -61,3 +61,5 @@ The [API documentation](../../src/lib.rs) lists every value of each rule.
 - The same commit, for [issue #2](https://github.com/noirbizarre/console-colors/issues/2),
   documented the empty variables and the differences from the published conventions.
 - The [color choice](0003-color-choice.md) of the user was later placed before every variable.
+- The two alternatives left open were later rejected: detection does not [read terminfo](0006-no-terminfo.md)
+  and does not [query the terminal](0007-no-terminal-query.md).
