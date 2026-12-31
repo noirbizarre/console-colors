@@ -83,7 +83,7 @@
 //!
 //! With the derive API of `clap`:
 //!
-//! ```rust,ignore
+//! ```rust,no_run
 //! use clap::Parser;
 //! use console_colors::{ColorChoice, set_color_choice};
 //!
@@ -103,6 +103,10 @@
 //! ```
 //!
 //! `clap` prints help and argument errors while it parses, before the choice is recorded.
+//! The [`clap` example](https://github.com/noirbizarre/console-colors/blob/main/examples/clap.rs)
+//! shows how to color them.
+//! The [`console` example](https://github.com/noirbizarre/console-colors/blob/main/examples/console.rs)
+//! shows how to apply the result to `console`.
 //!
 //! # Windows
 //!

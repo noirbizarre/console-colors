@@ -19,7 +19,7 @@ checks is a comment, and it will be violated.
 2. **A redirected output has no color unless a variable or the `ColorChoice` forces it** — enforced by
    `src/detect/tests.rs`.
 3. **Tests never depend on the process environment**: they build a `Context`, or record a choice that overrides it.
-4. **No dependencies.**
+4. **No runtime dependencies.** Development dependencies only serve the examples.
 
 A change to the precedence rules updates the crate documentation in `lib.rs`, the README and the tests together.
 

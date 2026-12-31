@@ -67,6 +67,35 @@ assert!(!console_colors::detect().has_color());
 
 The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
 
+## Use with `console` and `clap`
+
+`console` and `clap` read the environment themselves, so an application gives them the detected result.
+
+For [`console`](https://docs.rs/console), set each stream at the start of the application.
+Crates that use the default `console` styles then follow the same result.
+
+```rust
+use console_colors::{ColorLevel, Stream, detect_stream};
+
+let stdout = detect_stream(Stream::Stdout);
+let stderr = detect_stream(Stream::Stderr);
+console::set_colors_enabled(stdout.has_color());
+console::set_colors_enabled_stderr(stderr.has_color());
+console::set_true_colors_enabled(stdout.level() == ColorLevel::TrueColor);
+console::set_true_colors_enabled_stderr(stderr.level() == ColorLevel::TrueColor);
+```
+
+`console` writes an RGB or 256-color style even when the output cannot display it,
+so the application chooses its colors from `level()`.
+The [`console` example](examples/console.rs) also shows:
+
+- how to choose a color for each level;
+- how to keep redirected JSON free of color, even with `--color always`;
+- how to color stderr in GitHub Actions logs, which have no terminal.
+
+[`clap`](https://docs.rs/clap) prints help and argument errors while it parses, and has one color setting for both.
+The [`clap` example](examples/clap.rs) shows how to color each one according to the stream it goes to.
+
 ## Precedence
 
 The first matching rule decides.
