@@ -55,7 +55,8 @@ strip = true
 # None: the standard library reads the environment and detects terminals.
 
 [dev-dependencies]
-# Only for the examples that show how to apply a result; users of the library do not build them.
+# Only for the examples and documentation tests that show how to apply a result;
+# users of the library do not build them.
 clap = { version = "4.5", features = ["derive"] }
 console = "0.16"
 
