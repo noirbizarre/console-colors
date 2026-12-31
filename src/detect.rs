@@ -172,11 +172,24 @@ fn capability(context: &Context) -> (ColorLevel, Source) {
 fn is_colorless(term: &str, windows: bool) -> bool {
     matches!(term, "dumb" | "unknown")
         || term.ends_with("-mono")
-        // DEC VT100 and VT200 series terminals predate ANSI color.
-        || term.starts_with("vt1")
-        || term.starts_with("vt2")
+        || (is_dec_terminal(term) && !is_color_dec_terminal(term))
         // On Windows, the Cygwin terminal type does not accept ANSI sequences from native programs.
         || (windows && term == "cygwin")
+}
+
+/// DEC video terminals, named `vt` or `dec-vt` followed by the model number.
+fn is_dec_terminal(term: &str) -> bool {
+    term.strip_prefix("dec-")
+        .unwrap_or(term)
+        .strip_prefix("vt")
+        // The digit keeps out unrelated names such as `vte`.
+        .is_some_and(|model| model.starts_with(|first: char| first.is_ascii_digit()))
+}
+
+/// The only DEC entries that terminfo gives colors: every other one ignores ANSI color sequences,
+/// including the VT340, whose color screen is for graphics only.
+fn is_color_dec_terminal(term: &str) -> bool {
+    matches!(term, "vt100+" | "vt525" | "vt525-w")
 }
 
 /// Terminal types that are known to display 24-bit colors.
@@ -200,7 +213,10 @@ fn is_truecolor_term(term: &str) -> bool {
 fn term_level(term: &str) -> ColorLevel {
     if term.ends_with("256") || term.ends_with("256color") {
         ColorLevel::Ansi256
-    } else if matches!(term, "ansi" | "cygwin" | "linux") || term.ends_with("-8color") {
+    } else if matches!(term, "ansi" | "cygwin" | "linux")
+        || term.ends_with("-8color")
+        || is_color_dec_terminal(term)
+    {
         ColorLevel::Ansi8
     } else {
         // Current terminal emulators with an unlisted name have the bright colors.

@@ -54,26 +54,37 @@ assert_eq!(detect_with(&context).level(), ColorLevel::TrueColor);
 
 ## Environment variables
 
-The first matching rule decides, and an empty variable counts as unset.
+The first matching rule decides.
+An empty variable counts as unset, including `NO_COLOR=`.
 
 | Priority | Condition | Result |
 | --- | --- | --- |
-| 1 | `NO_COLOR` is set | No color |
-| 2 | `FORCE_COLOR` is `0` or `false` | No color |
-| 2 | `FORCE_COLOR` is `1`, `2`, `3` or more | 16 colors, 256 colors, truecolor |
-| 2 | `FORCE_COLOR` is another value | Color forced at the detected level, at least 16 colors |
-| 3 | `CLICOLOR_FORCE` is not `0` | Color forced at the detected level, at least 16 colors |
+| 1 | `NO_COLOR` has any other value, including `0` and `false` | No color |
+| 2 | `FORCE_COLOR` is the number `0`, or `false` | No color |
+| 2 | `FORCE_COLOR` is the number `1`, `2`, or `3` or more | Exactly 16 colors, 256 colors, truecolor |
+| 2 | `FORCE_COLOR` is another value | Detected level, or 16 colors if none is detected |
+| 3 | `CLICOLOR_FORCE` is set to a value other than `0` | Same as the row above |
 | 4 | `CLICOLOR` is `0` | No color |
 | 5 | The output is not a terminal | No color, including in CI |
 | 6 | Otherwise | Level detected from `TERM`, `COLORTERM`, `TERM_PROGRAM` and `CI` |
 
+A number is a value written with digits only.
+`FORCE_COLOR=false` is an extension of this crate's policy, and only the lowercase spelling disables color.
+
+A `TERM` without color support, such as `dumb` or the monochrome DEC terminals (`vt52`, `vt320`), has no color
+unless a variable forces it.
 The [API documentation](https://docs.rs/console-colors) describes how the level is detected.
 
-Two choices differ from some other tools:
+Three choices differ from some other tools or published standards:
 
 - `NO_COLOR` wins over `FORCE_COLOR`.
   A user who exports `NO_COLOR` can force color with `NO_COLOR= FORCE_COLOR=1 command`.
-- A CI job without a terminal has no color unless `FORCE_COLOR` or `CLICOLOR_FORCE` is set.
+  The [CLICOLOR page](https://bixense.com/clicolors/) asks to enable color when `FORCE_COLOR` or `CLICOLOR_FORCE`
+  is set, "unless `NO_COLOR` is also set".
+  The example code of [force-color.org](https://force-color.org/) does the opposite.
+- `FORCE_COLOR=0` and `FORCE_COLOR=false` disable color.
+  [force-color.org](https://force-color.org/) says that any non-empty value forces color, regardless of the value.
+- A CI job without a terminal has no color unless `FORCE_COLOR` or `CLICOLOR_FORCE` forces it.
 
 ## Contributing
 

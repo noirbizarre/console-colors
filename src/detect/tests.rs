@@ -237,6 +237,22 @@ fn each_term_value_maps_to_one_level() {
         ("vt100", OFF),
         ("vt100-nav", OFF),
         ("vt220", OFF),
+        ("vt50", OFF),
+        ("vt52", OFF),
+        ("vt61", OFF),
+        ("vt200-8", OFF),
+        ("vt300", OFF),
+        ("vt320", OFF),
+        ("vt340", OFF),
+        ("vt420", OFF),
+        ("vt510", OFF),
+        ("vt520", OFF),
+        ("dec-vt100", OFF),
+        ("dec-vt400", OFF),
+        ("vt100+", Ansi8),
+        ("vt525", Ansi8),
+        ("vt525-w", Ansi8),
+        ("vte", Ansi16),
         ("linux", Ansi8),
         ("ansi", Ansi8),
         ("cygwin", Ansi8),
@@ -297,6 +313,26 @@ fn a_colorless_term_wins_over_the_other_indicators() {
         ("CI", "true"),
     ];
     tty(&variables, OFF, Source::Term);
+}
+
+#[test]
+fn a_monochrome_dec_terminal_has_color_only_when_forced() {
+    let vt320 = ("TERM", "vt320");
+    tty(&[vt320, ("COLORTERM", "truecolor")], OFF, Source::Term);
+    piped(
+        &[vt320, ("FORCE_COLOR", "true")],
+        Ansi16,
+        Source::ForceColor,
+    );
+}
+
+#[test]
+fn an_empty_no_color_lets_force_color_apply() {
+    piped(
+        &[("NO_COLOR", ""), ("FORCE_COLOR", "1")],
+        Ansi16,
+        Source::ForceColor,
+    );
 }
 
 #[test]

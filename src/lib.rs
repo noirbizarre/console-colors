@@ -17,17 +17,18 @@
 //!
 //! # Precedence
 //!
-//! An empty variable counts as unset.
+//! An empty variable counts as unset, including `NO_COLOR=`.
 //! The first matching rule decides:
 //!
-//! 1. `NO_COLOR` set to any value, including `0`: no color.
+//! 1. `NO_COLOR` set to any other value, including `0` and `false`: no color.
 //! 2. `FORCE_COLOR`:
-//!    - `0` or `false`: no color.
-//!    - `1`, `2`, `3`: exactly 16 colors, 256 colors or truecolor.
-//!      A larger number counts as `3`.
-//!    - `true` or any other value: color is forced at the detected level,
+//!    - A number, written with digits only, sets an exact level whatever the terminal supports:
+//!      `0` is no color, `1` is 16 colors, `2` is 256 colors, and `3` or more is truecolor.
+//!    - `false`: no color.
+//!      This is an extension of this crate's policy, and only the lowercase spelling is recognized.
+//!    - Any other value, such as `true` or `yes`: color is forced at the detected level,
 //!      or with 16 colors when the detected level is no color.
-//! 3. `CLICOLOR_FORCE` set to anything except `0`: same as `FORCE_COLOR=true`.
+//! 3. `CLICOLOR_FORCE` set to a value other than `0`: same as `FORCE_COLOR=true`.
 //! 4. `CLICOLOR=0`: no color.
 //! 5. The output is not a terminal: no color, including in CI.
 //! 6. The detected level.
@@ -36,7 +37,11 @@
 //!
 //! The first matching rule decides:
 //!
-//! 1. `TERM` is `dumb`, `unknown`, `*-mono`, `vt1*` or `vt2*`, or `cygwin` on Windows: no color.
+//! 1. `TERM` is one of the following: no color.
+//!    - `dumb`, `unknown` or `*-mono`.
+//!    - A DEC terminal, named `vt` or `dec-vt` followed by a digit, such as `vt52` or `vt320`.
+//!      `vt100+`, `vt525` and `vt525-w` are the exceptions, because terminfo gives them colors.
+//!    - `cygwin` on Windows.
 //! 2. `COLORTERM` is `truecolor` or `24bit`: truecolor.
 //! 3. `TERM` is `*-direct`, `*-truecolor`, `alacritty`, `foot`, `foot-extra`, `ghostty`, `kitty`,
 //!    `wezterm`, `xterm-ghostty` or `xterm-kitty`: truecolor.
@@ -44,11 +49,11 @@
 //!    - `iTerm.app`, `WezTerm`, `ghostty` or `vscode`: truecolor.
 //!    - `Apple_Terminal`: 256 colors.
 //! 5. `TERM` ends in `256` or `256color`: 256 colors.
-//! 6. `TERM` is `linux`, `ansi`, `cygwin` or `*-8color`: 8 colors.
+//! 6. `TERM` is `linux`, `ansi`, `cygwin`, `vt100+`, `vt525`, `vt525-w` or `*-8color`: 8 colors.
 //! 7. Any other `TERM`: 16 colors.
 //! 8. `TERM` is unset on Windows: truecolor.
-//! 9. `TERM` is unset elsewhere: 16 colors when `COLORTERM` is set, `CLICOLOR` is not `0`
-//!    or `CI` is active, otherwise no color.
+//! 9. `TERM` is unset elsewhere: 16 colors when `COLORTERM` is set, `CLICOLOR` is set to a value
+//!    other than `0`, or `CI` is active, otherwise no color.
 //!
 //! `CI` is active when it is set to anything except `0` or `false`.
 //!
@@ -58,6 +63,10 @@
 //! - A value that is not valid UTF-8 is set but matches no known value.
 //! - Because `NO_COLOR` wins, a user who exports it must clear it to force color:
 //!   `NO_COLOR= FORCE_COLOR=1 command`.
+//!   The [CLICOLOR page](https://bixense.com/clicolors/) gives `NO_COLOR` the same priority,
+//!   and the example code of [force-color.org](https://force-color.org/) does the opposite.
+//! - [force-color.org](https://force-color.org/) says that any non-empty `FORCE_COLOR` forces color.
+//!   Here, `0` and `false` disable it.
 //! - A CI job that displays colored logs without a terminal needs `FORCE_COLOR` or `CLICOLOR_FORCE`.
 //!
 //! # Application options
