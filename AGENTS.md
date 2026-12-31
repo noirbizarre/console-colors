@@ -42,6 +42,12 @@ src/
 ├── detect.rs       the precedence policy
 ├── windows.rs      the activation of ANSI sequences in Windows consoles
 └── detect/tests.rs the detection tests
+tests/
+├── choice.rs       the choice recorded for the process
+└── windows.rs      the activation in real Windows consoles
+examples/
+├── clap.rs         the colors of `clap` help and errors
+└── console.rs      the detected result applied to `console`
 ```
 
 There is no binary. Anything `pub` in `lib.rs` is public API, so keep the
