@@ -37,6 +37,12 @@ fn the_last_recorded_choice_applies_to_every_later_detection() {
     set_color_choice(ColorChoice::Auto);
     let terminal = std::io::stdout().is_terminal();
     let automatic = detect_with(&Context::from_env().terminal(terminal));
-    assert_eq!(detect(), automatic);
+    let detected = detect();
+    // Only `detect()` asks the console, so a Windows console that refuses ANSI sequences changes its result.
+    if detected.source() == Source::UnsupportedConsole {
+        assert!(automatic.has_color());
+    } else {
+        assert_eq!(detected, automatic);
+    }
     assert_ne!(automatic.source(), Source::Choice);
 }
