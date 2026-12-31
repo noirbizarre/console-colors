@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1](https://github.com/noirbizarre/console-colors/compare/0.2.0..0.2.1) - 2026-12-31
+
+### 🐛 Bug Fixes
+
+- Detect the colors of more terminal names - ([985db4a](https://github.com/noirbizarre/console-colors/commit/985db4a7b5eca87adde52227ba791b9c1e8bc98a))
+
+### 📚 Documentation
+
+- Record the decisions on terminfo and terminal queries - ([492b2e1](https://github.com/noirbizarre/console-colors/commit/492b2e11e4c9433650785eae7252bb7e32ef58df))
+- Record the architecture decisions in ADRs ([#15](https://github.com/noirbizarre/console-colors/issues/15)) - ([3c0b120](https://github.com/noirbizarre/console-colors/commit/3c0b120b5681eb5612078c3c3e7bb86a2dbfaa7d))
+
 ## [0.2.0](https://github.com/noirbizarre/console-colors/compare/0.1.0..0.2.0) - 2026-12-31
 
 ### 💫 Features
