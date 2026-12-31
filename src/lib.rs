@@ -20,7 +20,7 @@
 //! An empty variable counts as unset, including `NO_COLOR=`.
 //! The first matching rule decides:
 //!
-//! 1. The [`ColorChoice`] of the user:
+//! 1. The [`ColorChoice`] of the user, recorded or given to [`detect_stream_with_choice`]:
 //!    - [`Never`](ColorChoice::Never): no color.
 //!    - [`Always`](ColorChoice::Always): color is forced at the detected level,
 //!      or with 16 colors when the detected level is no color.
@@ -82,6 +82,9 @@
 //! Only the application records the choice, never a library.
 //! [no-color.org](https://no-color.org/) says that command-line arguments should override `NO_COLOR`.
 //!
+//! A library with a color setting for its own output passes it to [`detect_stream_with_choice`],
+//! which does not change the recorded choice.
+//!
 //! With the derive API of `clap`:
 //!
 //! ```rust,no_run
@@ -112,7 +115,8 @@
 //! # Windows
 //!
 //! A Windows console interprets ANSI sequences only when virtual terminal processing is enabled.
-//! [`detect`] and [`detect_stream`] enable it, so this changes the mode of the console:
+//! [`detect`], [`detect_stream`] and [`detect_stream_with_choice`] enable it,
+//! so this changes the mode of the console:
 //!
 //! - only for the stream they check, when it is a console and the result has color;
 //! - also when a variable or the [`ColorChoice`] forces color;
@@ -142,7 +146,7 @@ mod windows;
 pub use choice::{ColorChoice, set_color_choice};
 pub use color::{ColorLevel, ColorSupport, Source};
 pub use context::{Context, Stream};
-pub use detect::{detect, detect_stream, detect_with};
+pub use detect::{detect, detect_stream, detect_stream_with_choice, detect_with};
 
 // Compiles the README examples with the documentation tests, so they cannot go stale.
 #[cfg(doctest)]
