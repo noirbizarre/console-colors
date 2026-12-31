@@ -29,6 +29,7 @@ pub fn detect() -> ColorSupport {
 /// Detects the color support of stdout or stderr.
 ///
 /// Each stream is checked separately, because one can be redirected while the other is not.
+/// On Windows, a result with color [enables ANSI sequences](crate#windows) in the console of the stream.
 ///
 /// ```
 /// use console_colors::{Stream, detect_stream};
@@ -38,7 +39,28 @@ pub fn detect() -> ColorSupport {
 /// ```
 #[must_use]
 pub fn detect_stream(stream: Stream) -> ColorSupport {
-    detect_with(&Context::from_stream(stream))
+    let support = detect_with(&Context::from_stream(stream));
+    // Only when color will be written, so that a result without color changes nothing.
+    #[cfg(windows)]
+    if support.has_color() && !crate::windows::enable_ansi(stream) {
+        return refused(support);
+    }
+    support
+}
+
+/// The result for a console that cannot interpret ANSI sequences.
+// Compiled for the tests of every system, because a real console rarely refuses.
+#[cfg(any(windows, test))]
+fn refused(support: ColorSupport) -> ColorSupport {
+    match support.source {
+        // The user asked for color whatever the output can do.
+        Source::Choice | Source::ForceColor | Source::CliColorForce => support,
+        _ => ColorSupport {
+            level: ColorLevel::None,
+            source: Source::UnsupportedConsole,
+            ..support
+        },
+    }
 }
 
 /// Detects the color support described by a [`Context`], without reading any process state.

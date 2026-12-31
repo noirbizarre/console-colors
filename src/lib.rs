@@ -110,17 +110,33 @@
 //!
 //! # Windows
 //!
-//! The library does not change the console mode.
-//! An application that writes ANSI sequences must enable virtual terminal processing,
-//! which many terminal libraries do.
+//! A Windows console interprets ANSI sequences only when virtual terminal processing is enabled.
+//! [`detect`] and [`detect_stream`] enable it, so this changes the mode of the console:
+//!
+//! - only for the stream they check, when it is a console and the result has color;
+//! - also when a variable or the [`ColorChoice`] forces color;
+//! - without restoring the previous mode, because the application writes color afterwards.
+//!
+//! When the console refuses the mode, an automatic result has no color and its source is
+//! [`Source::UnsupportedConsole`]. A forced result does not change.
+//!
+//! A terminal such as Git Bash is not a Windows console: it keeps its colors and nothing is changed.
+//!
+//! [`detect_with`] never changes a console, because it only depends on its [`Context`].
+//! An application that uses it to write to another console must enable the mode itself.
 
 #![warn(missing_docs)]
-#![forbid(unsafe_code)]
+// Calling the console functions of Windows is the only use of `unsafe`.
+#![cfg_attr(not(windows), forbid(unsafe_code))]
+#![cfg_attr(windows, deny(unsafe_code))]
 
 mod choice;
 mod color;
 mod context;
 mod detect;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod windows;
 
 pub use choice::{ColorChoice, set_color_choice};
 pub use color::{ColorLevel, ColorSupport, Source};

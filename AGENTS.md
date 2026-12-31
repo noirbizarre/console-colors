@@ -7,7 +7,8 @@ Notes for anyone — human or otherwise — changing this repository.
 Universal terminal color detection for Rust.
 
 The library resolves how many colors an output can display.
-It does not style text, write escape sequences or change the console mode.
+It does not style text or write escape sequences.
+The only thing it changes is the mode of a Windows console, so that the colors it reports can be displayed.
 
 ## Non-negotiable invariants
 
@@ -18,8 +19,10 @@ checks is a comment, and it will be violated.
    `src/detect/tests.rs`.
 2. **A redirected output has no color unless a variable or the `ColorChoice` forces it** — enforced by
    `src/detect/tests.rs`.
-3. **Tests never depend on the process environment**: they build a `Context`, or record a choice that overrides it.
-4. **No runtime dependencies.** Development dependencies only serve the examples.
+3. **Tests never depend on the process environment**: they build a `Context`, record a choice that overrides it,
+   or set every variable themselves in a test binary of their own.
+4. **No runtime dependencies.** Development dependencies only serve the examples and the Windows test.
+5. **`unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
 
 A change to the precedence rules updates the crate documentation in `lib.rs`, the README and the tests together.
 
@@ -32,6 +35,7 @@ src/
 ├── choice.rs       ColorChoice and the choice recorded for the process
 ├── context.rs      the environment and terminal inputs
 ├── detect.rs       the precedence policy
+├── windows.rs      the activation of ANSI sequences in Windows consoles
 └── detect/tests.rs the detection tests
 ```
 
