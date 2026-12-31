@@ -1,5 +1,6 @@
 //! The precedence policy.
 
+use crate::choice::recorded;
 use crate::{ColorChoice, ColorLevel, ColorSupport, Context, Source, Stream};
 
 #[cfg(test)]
@@ -40,7 +41,28 @@ pub fn detect() -> ColorSupport {
 /// ```
 #[must_use]
 pub fn detect_stream(stream: Stream) -> ColorSupport {
-    let support = detect_with(&Context::from_stream(stream));
+    detect_stream_with_choice(stream, recorded())
+}
+
+/// Detects the color support of stdout or stderr, with a [`ColorChoice`] for this call only.
+///
+/// The choice replaces the [recorded choice](crate::set_color_choice), which does not change.
+/// It suits a setting that applies to one output, such as a color option of a library.
+/// [`Auto`](ColorChoice::Auto) also replaces a recorded `Always` or `Never`,
+/// so call [`detect_stream`] when there is no such setting.
+///
+/// On Windows, a result with color [enables ANSI sequences](crate#windows) in the console of the stream,
+/// including when `choice` forces color despite `NO_COLOR`.
+///
+/// ```
+/// use console_colors::{ColorChoice, Stream, detect_stream_with_choice};
+///
+/// let errors = detect_stream_with_choice(Stream::Stderr, ColorChoice::Always);
+/// assert!(errors.has_color());
+/// ```
+#[must_use]
+pub fn detect_stream_with_choice(stream: Stream, choice: ColorChoice) -> ColorSupport {
+    let support = detect_with(&Context::from_stream(stream).choice(choice));
     // Only when color will be written, so that a result without color changes nothing.
     #[cfg(windows)]
     if support.has_color() && !crate::windows::enable_ansi(stream) {

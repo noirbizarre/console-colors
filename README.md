@@ -67,10 +67,21 @@ assert!(!console_colors::detect().has_color());
 
 The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
 
+A library with a color setting for its own output passes it for one call, without changing the recorded choice:
+
+```rust
+use console_colors::{ColorChoice, Stream, detect_stream_with_choice};
+
+let support = detect_stream_with_choice(Stream::Stderr, ColorChoice::Always);
+assert!(support.has_color());
+```
+
+The choice of the call replaces the recorded one, so a library without a setting calls `detect_stream()`.
+
 ## Windows consoles
 
-`detect()` and `detect_stream()` enable ANSI sequences in the Windows console of the stream they check,
-when the result has color.
+`detect()`, `detect_stream()` and `detect_stream_with_choice()` enable ANSI sequences
+in the Windows console of the stream they check, when the result has color.
 An application needs no separate step, and the detection can therefore change the console mode.
 
 `detect_with()` never changes a console.

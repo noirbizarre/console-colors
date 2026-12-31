@@ -7,7 +7,8 @@
 use std::ptr;
 
 use console_colors::{
-    ColorChoice, Context, Source, Stream, detect_stream, detect_with, set_color_choice,
+    ColorChoice, Context, Source, Stream, detect_stream, detect_stream_with_choice, detect_with,
+    set_color_choice,
 };
 use windows_sys::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
@@ -127,4 +128,16 @@ fn detection_enables_ansi_only_on_the_console_of_the_detected_stream() {
     assert!(detect_with(&Context::from_env().terminal(true)).has_color());
     assert!(!stdout.interprets_ansi());
     assert!(!stderr.interprets_ansi());
+
+    // A forced call enables its stream when `NO_COLOR` keeps the automatic detection from doing it.
+    set_color_choice(ColorChoice::Auto);
+    // SAFETY: this binary has one test, so no other thread reads the environment.
+    unsafe { std::env::set_var("NO_COLOR", "1") };
+    reset();
+    assert!(!detect_stream(Stream::Stderr).has_color());
+    assert!(!detect_stream_with_choice(Stream::Stderr, ColorChoice::Never).has_color());
+    assert!(!stderr.interprets_ansi());
+    assert!(detect_stream_with_choice(Stream::Stderr, ColorChoice::Always).has_color());
+    assert!(stderr.interprets_ansi());
+    assert!(!stdout.interprets_ansi());
 }

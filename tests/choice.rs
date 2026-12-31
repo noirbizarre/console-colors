@@ -5,7 +5,8 @@
 use std::io::IsTerminal;
 
 use console_colors::{
-    ColorChoice, Context, Source, Stream, detect, detect_stream, detect_with, set_color_choice,
+    ColorChoice, Context, Source, Stream, detect, detect_stream, detect_stream_with_choice,
+    detect_with, set_color_choice,
 };
 
 /// One test, so that no other test can record a choice between two assertions.
@@ -25,11 +26,23 @@ fn the_last_recorded_choice_applies_to_every_later_detection() {
         assert_eq!(support.source(), Source::Choice);
     }
 
+    // The choice of one call replaces the recorded one, without changing it.
+    for stream in [Stream::Stdout, Stream::Stderr] {
+        let forced = detect_stream_with_choice(stream, ColorChoice::Always);
+        assert!(forced.has_color());
+        assert_eq!(forced.source(), Source::Choice);
+        let automatic = detect_stream_with_choice(stream, ColorChoice::Auto);
+        assert_ne!(automatic.source(), Source::Choice);
+        assert_eq!(detect_stream(stream).source(), Source::Choice);
+        assert!(!detect_stream(stream).has_color());
+    }
+
     set_color_choice(ColorChoice::Always);
     for stream in [Stream::Stdout, Stream::Stderr] {
         let support = detect_stream(stream);
         assert!(support.has_color());
         assert_eq!(support.source(), Source::Choice);
+        assert!(!detect_stream_with_choice(stream, ColorChoice::Never).has_color());
     }
     // A described context does not depend on the process.
     assert_ne!(detect_with(&Context::new()).source(), Source::Choice);
