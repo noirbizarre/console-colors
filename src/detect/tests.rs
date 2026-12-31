@@ -266,7 +266,12 @@ fn each_term_value_maps_to_one_level() {
         ("xterm-256color", Ansi256),
         ("tmux-256color", Ansi256),
         ("putty-256", Ansi256),
+        ("screen-256color-bce", Ansi256),
+        ("screen-256color-s", Ansi256),
         ("xterm-direct", TrueColor),
+        ("xterm-direct2", TrueColor),
+        ("xterm-direct16", TrueColor),
+        ("xterm-direct256", TrueColor),
         ("screen-truecolor", TrueColor),
         ("alacritty", TrueColor),
         ("foot", TrueColor),
@@ -276,6 +281,11 @@ fn each_term_value_maps_to_one_level() {
         ("kitty", TrueColor),
         ("xterm-kitty", TrueColor),
         ("wezterm", TrueColor),
+        ("contour", TrueColor),
+        ("iterm2", TrueColor),
+        ("mintty", TrueColor),
+        ("rio", TrueColor),
+        ("xterm-rio", TrueColor),
     ] {
         tty(&[("TERM", term)], level, Source::Term);
     }

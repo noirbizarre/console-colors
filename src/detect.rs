@@ -248,22 +248,31 @@ fn is_color_dec_terminal(term: &str) -> bool {
 fn is_truecolor_term(term: &str) -> bool {
     term.ends_with("-direct")
         || term.ends_with("-truecolor")
+        // Variants such as `xterm-direct2` and `xterm-direct256` add a number after the suffix.
+        || term.starts_with("xterm-direct")
+        // SSH forwards `TERM` but usually not `COLORTERM`, so the name can be the only indicator.
         || matches!(
             term,
             "alacritty"
+                | "contour"
                 | "foot"
                 | "foot-extra"
                 | "ghostty"
+                | "iterm2"
                 | "kitty"
+                | "mintty"
+                | "rio"
                 | "wezterm"
                 | "xterm-ghostty"
                 | "xterm-kitty"
+                | "xterm-rio"
         )
 }
 
 /// The level of a terminal type that has color.
 fn term_level(term: &str) -> ColorLevel {
-    if term.ends_with("256") || term.ends_with("256color") {
+    // Anywhere in the name, because GNU Screen adds a suffix, as in `screen-256color-bce`.
+    if term.ends_with("256") || term.contains("256color") {
         ColorLevel::Ansi256
     } else if matches!(term, "ansi" | "cygwin" | "linux")
         || term.ends_with("-8color")
