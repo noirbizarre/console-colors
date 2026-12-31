@@ -16,6 +16,8 @@ When an ADR and these documents differ, they are correct about the behavior.
 | [0003](0003-color-choice.md) | Record a color choice for the process, and accept one for a single call | Accepted |
 | [0004](0004-windows-console-ansi-activation.md) | Enable ANSI sequences in Windows consoles during stream detection | Accepted |
 | [0005](0005-detection-context.md) | Describe the inputs of a detection with a `Context` | Accepted |
+| [0006](0006-no-terminfo.md) | Do not read terminfo to detect colors | Accepted |
+| [0007](0007-no-terminal-query.md) | Do not query the terminal to detect colors | Accepted |
 
 ## When to write an ADR
 

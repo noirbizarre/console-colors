@@ -48,12 +48,13 @@
 //!      `vt100+`, `vt525` and `vt525-w` are the exceptions, because terminfo gives them colors.
 //!    - `cygwin` on Windows.
 //! 2. `COLORTERM` is `truecolor` or `24bit`: truecolor.
-//! 3. `TERM` is `*-direct`, `*-truecolor`, `alacritty`, `foot`, `foot-extra`, `ghostty`, `kitty`,
-//!    `wezterm`, `xterm-ghostty` or `xterm-kitty`: truecolor.
+//! 3. `TERM` is `*-direct`, `xterm-direct*`, `*-truecolor`, `alacritty`, `contour`, `foot`, `foot-extra`,
+//!    `ghostty`, `iterm2`, `kitty`, `mintty`, `rio`, `wezterm`, `xterm-ghostty`, `xterm-kitty`
+//!    or `xterm-rio`: truecolor.
 //! 4. `TERM_PROGRAM`:
 //!    - `iTerm.app`, `WezTerm`, `ghostty` or `vscode`: truecolor.
 //!    - `Apple_Terminal`: 256 colors.
-//! 5. `TERM` ends in `256` or `256color`: 256 colors.
+//! 5. `TERM` ends in `256` or contains `256color`, such as `screen-256color-bce`: 256 colors.
 //! 6. `TERM` is `linux`, `ansi`, `cygwin`, `vt100+`, `vt525`, `vt525-w` or `*-8color`: 8 colors.
 //! 7. Any other `TERM`: 16 colors.
 //! 8. `TERM` is unset on Windows: truecolor.
