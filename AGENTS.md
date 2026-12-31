@@ -22,7 +22,8 @@ checks is a comment, and it will be violated.
 3. **Tests never depend on the process environment**: they build a `Context`, record a choice that overrides it,
    or set every variable themselves in a test binary of their own.
 4. **No runtime dependencies.** Development dependencies only serve the examples and the Windows test.
-5. **`unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
+5. **In the library, `unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
+   `tests/windows.rs` also uses `unsafe` code, to create consoles and change the environment.
 
 A change to the precedence rules updates the crate documentation in `lib.rs`, the README and the tests together.
 
