@@ -52,11 +52,7 @@ strip = true
 # favour of the project if `git tpl update` ever touches it.
 
 [dependencies]
-# Errors & diagnostics. `thiserror` for typed errors, `miette` for the help
-# and codes they carry.
-thiserror = "2"
-# No terminal rendering: a library should leave it to whoever links it.
-miette = "7"
+# None: the standard library reads the environment and detects terminals.
 
 [dev-dependencies]
 # Add the test helpers the project needs, for example `cargo add --dev rstest`.

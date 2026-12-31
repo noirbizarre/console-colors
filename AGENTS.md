@@ -6,22 +6,30 @@ Notes for anyone — human or otherwise — changing this repository.
 
 Universal terminal color detection for Rust.
 
-<!-- Replace this with the one paragraph that, if someone read only it, would -->
-<!-- stop them proposing the wrong thing. Then list the invariants below.     -->
+The library resolves how many colors an output can display.
+It does not style text, write escape sequences or change the console mode.
 
 ## Non-negotiable invariants
 
 Each of these should be enforced by a hook or a test. An invariant nothing
 checks is a comment, and it will be violated.
 
-<!-- 1. **...** — enforced by `tests/....rs`. -->
+1. **`NO_COLOR` wins over every other indicator** — enforced by `src/detect/tests.rs`.
+2. **A redirected output has no color unless a variable forces it** — enforced by `src/detect/tests.rs`.
+3. **Tests never read the process environment**: they build a `Context`.
+4. **No dependencies.**
+
+A change to the precedence rules updates the crate documentation in `lib.rs`, the README and the tests together.
 
 ## Layout
 
 ```text
 src/
-├── lib.rs      the library surface
-└── error.rs    the crate's error type
+├── lib.rs          the public API and the precedence documentation
+├── color.rs        ColorLevel, ColorSupport and Source
+├── context.rs      the environment and terminal inputs
+├── detect.rs       the precedence policy
+└── detect/tests.rs the detection tests
 ```
 
 There is no binary. Anything `pub` in `lib.rs` is public API, so keep the
@@ -33,11 +41,7 @@ surface small and deliberate.
 says what. Ideally naming the failure it prevents. A comment that restates the
 code is worse than none.
 
-**Errors are typed and actionable.** `thiserror` for the error type, `miette`'s `Diagnostic` so a caller can
-render it as it likes. A diagnostic must carry the two things the user does not
-already know: what specifically failed, and what to do about it. Diagnostic
-codes are `console_colors::<module>::<kind>`, and a code is a public identifier
-users grep for — renaming one is a breaking change.
+**Detection cannot fail.** An unknown value falls through to a documented rule instead of returning an error.
 
 **Test names are sentences.** `an_unchanged_input_produces_no_output`, not
 `test_run_2`. The name should say what would be broken if it failed.
