@@ -1,21 +1,20 @@
 //! Gives `console` the colors that `console-colors` detected, then writes a report or JSON.
 //!
 //! ```text
-//! cargo run --example console -- [--color auto|always|never] [--json]
+//! cargo run --example console -- [--color|--no-color] [--json]
 //! ```
 
 use clap::Parser;
 use console::Style;
 use console_colors::{
-    ColorChoice, ColorLevel, ColorSupport, Context, Source, Stream, detect_stream, detect_with,
-    set_color_choice,
+    ColorArgs, ColorLevel, ColorSupport, Context, Source, Stream, detect_stream, detect_with,
 };
 
 #[derive(Parser)]
 struct Cli {
-    /// When to use color.
-    #[arg(long, value_name = "WHEN", default_value = "auto")]
-    color: clap::ColorChoice,
+    // Only read by `parse`, which records the choice.
+    #[command(flatten)]
+    _color: ColorArgs,
 
     /// Write the report as JSON.
     #[arg(long)]
@@ -23,12 +22,7 @@ struct Cli {
 }
 
 fn main() {
-    let cli = Cli::parse();
-    set_color_choice(match cli.color {
-        clap::ColorChoice::Auto => ColorChoice::Auto,
-        clap::ColorChoice::Always => ColorChoice::Always,
-        clap::ColorChoice::Never => ColorChoice::Never,
-    });
+    let cli: Cli = console_colors::parse();
 
     // At the start of the application, so that every crate that uses the default styles follows.
     let stdout = detect_stream(Stream::Stdout);
@@ -52,7 +46,7 @@ fn main() {
 fn stderr_support() -> ColorSupport {
     let support = detect_stream(Stream::Stderr);
     // The log viewer displays colors, but the job has no terminal.
-    // Only this reason is overridden, so `NO_COLOR` and `--color never` still apply.
+    // Only this reason is overridden, so `NO_COLOR` and `--no-color` still apply.
     let in_github_actions = std::env::var_os("GITHUB_ACTIONS").is_some_and(|value| value == "true");
     if support.source() == Source::NotATerminal && in_github_actions {
         return detect_with(&Context::from_env().terminal(true));
@@ -80,7 +74,7 @@ fn accent(level: ColorLevel) -> Style {
     }
 }
 
-/// Writes JSON with color on a terminal only, so that `--color always | jq` stays readable by `jq`.
+/// Writes JSON with color on a terminal only, so that `--color | jq` stays readable by `jq`.
 fn print_json(stdout: ColorSupport) {
     let value = "3";
     if stdout.is_terminal() && stdout.has_color() {

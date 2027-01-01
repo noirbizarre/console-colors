@@ -20,7 +20,7 @@
 
 A terminal application needs to know which colors the terminal can display before it writes colored output.
 `console-colors` detects this from the terminal and the environment variables, so that applications behave the same way.
-It has no dependencies and does not style text, so it works with any terminal library.
+It has no dependencies by default and does not style text, so it works with any terminal library.
 
 ## Installation
 
@@ -52,9 +52,9 @@ let context = Context::new().terminal(true).var("COLORTERM", "truecolor");
 assert_eq!(detect_with(&context).level(), ColorLevel::TrueColor);
 ```
 
-## Color option
+## Color options
 
-An application with a `--color` option records the value once, before the first detection.
+An application with a color option records the choice once, before the first detection.
 Every library that detects colors with `console-colors` then follows it.
 Only the application records the choice, never a library.
 
@@ -65,7 +65,72 @@ set_color_choice(ColorChoice::Never);
 assert!(!console_colors::detect().has_color());
 ```
 
-The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
+### `--color` and `--no-color` with `clap`
+
+An application that uses `clap` 4 can add both options with the `clap` feature:
+
+```bash
+cargo add console-colors --features clap
+```
+
+```rust,no_run
+#[derive(clap::Parser)]
+struct Cli {
+    #[command(flatten)]
+    color: console_colors::ColorArgs,
+}
+
+let cli: Cli = console_colors::parse();
+```
+
+`parse()` replaces `Cli::parse()` and records the choice.
+Help and argument errors follow the choice too, although `clap` prints them while it parses.
+
+| Option | Choice |
+| --- | --- |
+| None | `ColorChoice::Auto` |
+| `--color` | `ColorChoice::Always` |
+| `--no-color` | `ColorChoice::Never` |
+
+Giving both is an argument error. A user can write the options before or after a subcommand.
+Without the feature, `clap` is not a dependency.
+
+An application changes the default with `clap`, for example with `.mut_arg("color", |arg| arg.default_value("true"))`.
+An application with a configuration file calls `set_color_choice()` before `parse()`,
+so that help and errors follow it too.
+An option that the user gives wins over both.
+
+An application that changes the command or how it is parsed uses `clap` directly.
+It gives the error to `exit_with_clap_error()`, which prints help and errors with the same colors as `parse()`:
+
+```rust,no_run
+use clap::Parser;
+use console_colors::{ColorArgs, exit_with_clap_error, set_color_choice};
+
+#[derive(Parser)]
+struct Cli {
+    #[command(flatten)]
+    color: ColorArgs,
+}
+
+let cli = Cli::try_parse().unwrap_or_else(|error| exit_with_clap_error(error));
+set_color_choice(cli.color.choice());
+```
+
+The [`clap` example](examples/clap.rs) shows the shortest code.
+The [`clap_advanced` example](examples/clap_advanced.rs) changes the version and styles of the command,
+and reports an error of the application.
+
+The feature also converts `ColorChoice` from and to `clap::ColorChoice`, for an application that declares its own option:
+
+```rust
+use console_colors::set_color_choice;
+
+let option = clap::ColorChoice::Never;
+set_color_choice(option.into());
+```
+
+### Color setting of a library
 
 A library with a color setting for its own output passes it for one call, without changing the recorded choice:
 
@@ -87,11 +152,10 @@ An application needs no separate step, and the detection can therefore change th
 `detect_with()` never changes a console.
 The [API documentation](https://docs.rs/console-colors) describes what happens when a console refuses the mode.
 
-## Use with `console` and `clap`
+## Use with `console`
 
-`console` and `clap` read the environment themselves, so an application gives them the detected result.
-
-For [`console`](https://docs.rs/console), set each stream at the start of the application.
+[`console`](https://docs.rs/console) reads the environment itself, so an application gives it the detected result.
+Set each stream at the start of the application.
 Crates that use the default `console` styles then follow the same result.
 
 ```rust
@@ -110,11 +174,8 @@ so the application chooses its colors from `level()`.
 The [`console` example](examples/console.rs) also shows:
 
 - how to choose a color for each level;
-- how to keep redirected JSON free of color, even with `--color always`;
+- how to keep redirected JSON free of color, even with `--color`;
 - how to color stderr in GitHub Actions logs, which have no terminal.
-
-[`clap`](https://docs.rs/clap) prints help and argument errors while it parses, and has one color setting for both.
-The [`clap` example](examples/clap.rs) shows how to color each one according to the stream it goes to.
 
 ## Precedence
 

@@ -63,3 +63,7 @@ A library without a setting of its own therefore calls `detect_stream()`, which 
 
 - [Pull request #10](https://github.com/noirbizarre/console-colors/pull/10) added `detect_stream_with_choice()`.
   `detect_stream()` calls it with the recorded choice, so its behavior did not change.
+- For [issue #18](https://github.com/noirbizarre/console-colors/issues/18), the documented options became
+  `--color` for `Always` and `--no-color` for `Never`, instead of `--color auto|always|never`.
+  The `clap` feature provides them. `ColorChoice` did not change.
+  See [0008](0008-optional-clap-feature.md).

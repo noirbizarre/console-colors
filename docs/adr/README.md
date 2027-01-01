@@ -12,12 +12,13 @@ When an ADR and these documents differ, they are correct about the behavior.
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-terminal-color-detection-strategy.md) | Detect colors from the environment, in a fixed order of precedence | Accepted |
-| [0002](0002-no-runtime-dependencies.md) | Have no runtime dependencies | Accepted |
+| [0002](0002-no-runtime-dependencies.md) | Have no runtime dependencies | Superseded by [0008](0008-optional-clap-feature.md) |
 | [0003](0003-color-choice.md) | Record a color choice for the process, and accept one for a single call | Accepted |
 | [0004](0004-windows-console-ansi-activation.md) | Enable ANSI sequences in Windows consoles during stream detection | Accepted |
 | [0005](0005-detection-context.md) | Describe the inputs of a detection with a `Context` | Accepted |
 | [0006](0006-no-terminfo.md) | Do not read terminfo to detect colors | Accepted |
 | [0007](0007-no-terminal-query.md) | Do not query the terminal to detect colors | Accepted |
+| [0008](0008-optional-clap-feature.md) | Have no dependencies by default, and accept `clap` as an optional one | Accepted |
 
 ## When to write an ADR
 

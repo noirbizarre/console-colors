@@ -86,30 +86,30 @@
 //! A library with a color setting for its own output passes it to [`detect_stream_with_choice`],
 //! which does not change the recorded choice.
 //!
-//! With the derive API of `clap`:
+//! With the `clap` feature of this crate, `ColorArgs` adds `--color` and `--no-color` to a `clap` command.
+//! `--color` is [`ColorChoice::Always`], `--no-color` is [`ColorChoice::Never`],
+//! and neither is [`ColorChoice::Auto`]. Giving both is an argument error.
 //!
 //! ```rust,no_run
-//! use clap::Parser;
-//! use console_colors::{ColorChoice, set_color_choice};
-//!
-//! #[derive(Parser)]
+//! #[derive(clap::Parser)]
 //! struct Cli {
-//!     /// When to use color.
-//!     #[arg(long, default_value = "auto", global = true)]
-//!     color: clap::ColorChoice,
+//!     #[command(flatten)]
+//!     color: console_colors::ColorArgs,
 //! }
 //!
-//! let cli = Cli::parse();
-//! set_color_choice(match cli.color {
-//!     clap::ColorChoice::Auto => ColorChoice::Auto,
-//!     clap::ColorChoice::Always => ColorChoice::Always,
-//!     clap::ColorChoice::Never => ColorChoice::Never,
-//! });
+//! let cli: Cli = console_colors::parse();
 //! ```
 //!
-//! `clap` prints help and argument errors while it parses, before the choice is recorded.
-//! The [`clap` example](https://github.com/noirbizarre/console-colors/blob/main/examples/clap.rs)
-//! shows how to color them.
+//! `parse` replaces `Cli::parse()`. It records the choice,
+//! and the help and argument errors that `clap` prints while it parses follow the choice too.
+//! An application that changes the command or how it is parsed uses `clap` directly,
+//! then gives the error to `exit_with_clap_error`, as in the
+//! [`clap_advanced` example](https://github.com/noirbizarre/console-colors/blob/main/examples/clap_advanced.rs).
+//!
+//! The feature also converts [`ColorChoice`] from and to `clap::ColorChoice` with `into()`,
+//! for an application that declares its own option.
+//! The feature is not enabled by default, and the crate has no dependencies without it.
+//!
 //! The [`console` example](https://github.com/noirbizarre/console-colors/blob/main/examples/console.rs)
 //! shows how to apply the result to `console`.
 //!
@@ -136,6 +136,8 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+#[cfg(feature = "clap")]
+mod args;
 mod choice;
 mod color;
 mod context;
@@ -144,6 +146,8 @@ mod detect;
 #[allow(unsafe_code)]
 mod windows;
 
+#[cfg(feature = "clap")]
+pub use args::{ColorArgs, exit_with_clap_error, parse};
 pub use choice::{ColorChoice, set_color_choice};
 pub use color::{ColorLevel, ColorSupport, Source};
 pub use context::{Context, Stream};

@@ -48,13 +48,30 @@ strip = true
 # its own would open a conflict against every one of those PRs. Resolve in
 # favour of the project if `git tpl update` ever touches it.
 
+[package.metadata.docs.rs]
+# Documents `ColorArgs`, which needs the `clap` feature.
+all-features = true
+
+[features]
+# The `--color` and `--no-color` options, and the colors of the help and errors of `clap`.
+clap = ["dep:clap"]
+
 [dependencies]
-# None: the standard library reads the environment and detects terminals.
+# None by default: the standard library reads the environment and detects terminals.
+# `clap` requires `std`, and only gives the text of an error with its styles when `color` is enabled.
+# The application chooses the other features.
+clap = { version = "4.5", optional = true, default-features = false, features = [
+    "color",
+    "std",
+] }
 
 [dev-dependencies]
 # Only for the examples and documentation tests that show how to apply a result;
 # users of the library do not build them.
 clap = { version = "4.5", features = ["derive"] }
+# The crate itself, so that the tests and examples have `ColorArgs` without a `--features` option.
+# Without a version, because Cargo then removes it from the published manifest.
+console-colors = { path = ".", features = ["clap"] }
 console = "0.16"
 
 [target.'cfg(windows)'.dev-dependencies]

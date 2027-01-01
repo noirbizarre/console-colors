@@ -80,7 +80,17 @@ id = "no-runtime-dependencies"
 name = "no runtime dependencies"
 language = "system"
 # `cargo tree` prints the crate itself on the first line, and one more line for each dependency.
-# Every target and feature, so that a platform-specific or optional dependency is found too.
-entry = "bash -c 'tree=$(cargo tree --edges normal,build --target all --all-features --depth 1 --prefix none) && test $(echo \"$tree\" | wc -l) -eq 1 || { echo \"$tree\"; echo \"Runtime dependencies are not allowed, see AGENTS.md.\"; exit 1; }'"
+# Every target, so that a platform-specific dependency is found too.
+# The first check is the default build. The second one enables every feature, and accepts `clap` only.
+entry = """bash -c '
+set -o pipefail
+deps() { cargo tree --edges normal,build --target all --depth 1 --prefix none --format "{p}" "$@" | tail -n +2; }
+default=$(deps) && all=$(deps --all-features) || exit 1
+others=$(echo "$all" | grep -v "^clap v" || true)
+test -z "$default$others" && exit 0
+echo "$default$others"
+echo "Only clap is allowed, as an optional dependency, see AGENTS.md."
+exit 1
+'"""
 files = "^Cargo\\.toml$"
 pass_filenames = false
