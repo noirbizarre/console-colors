@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0](https://github.com/noirbizarre/console-colors/compare/0.2.1..0.3.0) - 2027-01-01
+
+### 💫 Features
+
+- Provide the --color and --no-color options for clap ([#19](https://github.com/noirbizarre/console-colors/issues/19)) - ([85fb328](https://github.com/noirbizarre/console-colors/commit/85fb32854355cc938af8e69f52f03bf4bf0286e5))
+
 ## [0.2.1](https://github.com/noirbizarre/console-colors/compare/0.2.0..0.2.1) - 2026-12-31
 
 ### 🐛 Bug Fixes
