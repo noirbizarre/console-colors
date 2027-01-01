@@ -1,4 +1,4 @@
-//! The choice a user made in the application, such as with a `--color` option.
+//! The choice a user made in the application, such as with `--color` or `--no-color`.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 

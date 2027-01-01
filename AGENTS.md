@@ -23,7 +23,8 @@ checks is a comment, and it will be violated.
    or set every variable themselves in a test binary of their own.
    The last check of `tests/choice.rs` is the exception: it reads the environment
    to compare `detect()` with `detect_with()`, and expects no specific color level.
-4. **No runtime dependencies** — enforced by the `no-runtime-dependencies` hook in `prek.toml`.
+4. **No runtime dependencies by default, and only `clap` as an optional one** — enforced by
+   the `no-runtime-dependencies` hook in `prek.toml`.
    Development dependencies only serve the examples, the documentation tests
    and the Windows test.
 5. **In the library, `unsafe` code stays in `src/windows.rs`** — enforced by the lint attributes in `lib.rs`.
@@ -36,6 +37,7 @@ A change to the precedence rules updates the crate documentation in `lib.rs`, th
 ```text
 src/
 ├── lib.rs          the public API and the precedence documentation
+├── args.rs         the `clap` feature: ColorArgs and the ColorChoice conversions
 ├── color.rs        ColorLevel, ColorSupport and Source
 ├── choice.rs       ColorChoice and the choice recorded for the process
 ├── context.rs      the environment and terminal inputs
@@ -43,6 +45,7 @@ src/
 ├── windows.rs      the activation of ANSI sequences in Windows consoles
 └── detect/tests.rs the detection tests
 tests/
+├── args.rs         the `clap` feature
 ├── choice.rs       the choice recorded for the process
 └── windows.rs      the activation in real Windows consoles
 examples/

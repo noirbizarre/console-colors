@@ -86,26 +86,27 @@
 //! A library with a color setting for its own output passes it to [`detect_stream_with_choice`],
 //! which does not change the recorded choice.
 //!
-//! With the derive API of `clap`:
+//! With the `clap` feature of this crate, `ColorArgs` adds `--color` and `--no-color` to a `clap` command.
+//! `--color` is [`ColorChoice::Always`], `--no-color` is [`ColorChoice::Never`],
+//! and neither is [`ColorChoice::Auto`]. Giving both is an argument error.
 //!
 //! ```rust,no_run
 //! use clap::Parser;
-//! use console_colors::{ColorChoice, set_color_choice};
+//! use console_colors::{ColorArgs, set_color_choice};
 //!
 //! #[derive(Parser)]
 //! struct Cli {
-//!     /// When to use color.
-//!     #[arg(long, default_value = "auto", global = true)]
-//!     color: clap::ColorChoice,
+//!     #[command(flatten)]
+//!     color: ColorArgs,
 //! }
 //!
 //! let cli = Cli::parse();
-//! set_color_choice(match cli.color {
-//!     clap::ColorChoice::Auto => ColorChoice::Auto,
-//!     clap::ColorChoice::Always => ColorChoice::Always,
-//!     clap::ColorChoice::Never => ColorChoice::Never,
-//! });
+//! set_color_choice(cli.color.choice());
 //! ```
+//!
+//! The feature also converts [`ColorChoice`] from and to `clap::ColorChoice` with `into()`,
+//! for an application that declares its own option.
+//! The feature is not enabled by default, and the crate has no dependencies without it.
 //!
 //! `clap` prints help and argument errors while it parses, before the choice is recorded.
 //! The [`clap` example](https://github.com/noirbizarre/console-colors/blob/main/examples/clap.rs)
@@ -136,6 +137,8 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+#[cfg(feature = "clap")]
+mod args;
 mod choice;
 mod color;
 mod context;
@@ -144,6 +147,8 @@ mod detect;
 #[allow(unsafe_code)]
 mod windows;
 
+#[cfg(feature = "clap")]
+pub use args::ColorArgs;
 pub use choice::{ColorChoice, set_color_choice};
 pub use color::{ColorLevel, ColorSupport, Source};
 pub use context::{Context, Stream};

@@ -20,7 +20,7 @@
 
 A terminal application needs to know which colors the terminal can display before it writes colored output.
 `console-colors` detects this from the terminal and the environment variables, so that applications behave the same way.
-It has no dependencies and does not style text, so it works with any terminal library.
+It has no dependencies by default and does not style text, so it works with any terminal library.
 
 ## Installation
 
@@ -52,9 +52,9 @@ let context = Context::new().terminal(true).var("COLORTERM", "truecolor");
 assert_eq!(detect_with(&context).level(), ColorLevel::TrueColor);
 ```
 
-## Color option
+## Color options
 
-An application with a `--color` option records the value once, before the first detection.
+An application with a color option records the choice once, before the first detection.
 Every library that detects colors with `console-colors` then follows it.
 Only the application records the choice, never a library.
 
@@ -65,7 +65,47 @@ set_color_choice(ColorChoice::Never);
 assert!(!console_colors::detect().has_color());
 ```
 
-The [API documentation](https://docs.rs/console-colors) shows how to convert the value of a `clap` option.
+### `--color` and `--no-color` with `clap`
+
+An application that uses `clap` 4 can add both options with the `clap` feature:
+
+```bash
+cargo add console-colors --features clap
+```
+
+```rust,no_run
+use clap::Parser;
+use console_colors::{ColorArgs, set_color_choice};
+
+#[derive(Parser)]
+struct Cli {
+    #[command(flatten)]
+    color: ColorArgs,
+}
+
+let cli = Cli::parse();
+set_color_choice(cli.color.choice());
+```
+
+| Option | Choice |
+| --- | --- |
+| None | `ColorChoice::Auto` |
+| `--color` | `ColorChoice::Always` |
+| `--no-color` | `ColorChoice::Never` |
+
+Giving both is an argument error. A user can write the options before or after a subcommand.
+Without the feature, `clap` is not a dependency.
+
+The feature also converts `ColorChoice` from and to `clap::ColorChoice`, for an application that declares its own option:
+
+```rust
+use console_colors::set_color_choice;
+
+let option = clap::ColorChoice::Never;
+set_color_choice(option.into());
+```
+
+### Color setting of a library
 
 A library with a color setting for its own output passes it for one call, without changing the recorded choice:
 
@@ -110,7 +150,7 @@ so the application chooses its colors from `level()`.
 The [`console` example](examples/console.rs) also shows:
 
 - how to choose a color for each level;
-- how to keep redirected JSON free of color, even with `--color always`;
+- how to keep redirected JSON free of color, even with `--color`;
 - how to color stderr in GitHub Actions logs, which have no terminal.
 
 [`clap`](https://docs.rs/clap) prints help and argument errors while it parses, and has one color setting for both.

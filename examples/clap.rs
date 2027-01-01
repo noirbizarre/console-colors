@@ -4,35 +4,30 @@
 //! So the application parses first, and chooses the color only when `clap` has something to print.
 //!
 //! ```text
-//! cargo run --example clap -- [--color auto|always|never] --help
+//! cargo run --example clap -- [--color|--no-color] --help
 //! ```
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 
 use clap::{CommandFactory, Parser};
-use console_colors::{ColorChoice, Stream, detect_stream, set_color_choice};
+use console_colors::{ColorArgs, ColorChoice, Stream, detect_stream, set_color_choice};
 
 #[derive(Parser)]
 struct Cli {
-    /// When to use color.
-    #[arg(long, value_name = "WHEN", default_value = "auto", global = true)]
-    color: clap::ColorChoice,
+    #[command(flatten)]
+    color: ColorArgs,
 }
 
 fn main() {
     let cli = parse();
-    set_color_choice(match cli.color {
-        clap::ColorChoice::Auto => ColorChoice::Auto,
-        clap::ColorChoice::Always => ColorChoice::Always,
-        clap::ColorChoice::Never => ColorChoice::Never,
-    });
+    set_color_choice(cli.color.choice());
     println!("{:?}", detect_stream(Stream::Stdout));
 }
 
 /// Parses the arguments, and prints help or an error with the color of the stream it goes to.
 fn parse() -> Cli {
     Cli::try_parse().unwrap_or_else(|error| {
-        // There is no parsed `Cli`, so the option is read from the arguments.
+        // There is no parsed `Cli`, so the options are read from the arguments.
         set_color_choice(color_option(std::env::args_os().skip(1)));
         // Help goes to stdout and errors go to stderr.
         let stream = if error.use_stderr() {
@@ -48,27 +43,25 @@ fn parse() -> Cli {
         // Parsed again, because an error keeps the color setting of its command.
         match Cli::command().color(color).try_get_matches() {
             Err(colored) => colored.exit(),
-            // The same arguments fail again, but the types do not say so.
+            // Only for an error found after `clap` parsed the arguments, such as `--color` before
+            // a subcommand and `--no-color` after it. `clap` then chooses the color itself.
             Ok(_) => error.exit(),
         }
     })
 }
 
-/// The value of `--color`, read from arguments that `clap` did not accept.
+/// The choice in arguments that `clap` did not accept.
 fn color_option(args: impl Iterator<Item = OsString>) -> ColorChoice {
+    let (mut color, mut no_color) = (false, false);
     // After `--`, `--color` is a value and not an option.
-    let mut args = args.take_while(|arg| arg != "--");
-    while let Some(arg) = args.next() {
-        let value = match arg.to_str() {
-            Some("--color") => args.next(),
-            Some(arg) => arg.strip_prefix("--color=").map(OsString::from),
-            None => None,
-        };
-        match value.as_deref().and_then(OsStr::to_str) {
-            Some("always") => return ColorChoice::Always,
-            Some("never") => return ColorChoice::Never,
-            _ => {}
-        }
+    for arg in args.take_while(|arg| arg != "--") {
+        color |= arg == "--color";
+        no_color |= arg == "--no-color";
     }
-    ColorChoice::Auto
+    match (color, no_color) {
+        (true, false) => ColorChoice::Always,
+        (false, true) => ColorChoice::Never,
+        // With both, the user made no usable choice.
+        _ => ColorChoice::Auto,
+    }
 }

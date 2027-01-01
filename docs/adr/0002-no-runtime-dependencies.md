@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted. Decided on 2026-12-31, with the
+Superseded by [0008](0008-optional-clap-feature.md). Decided on 2026-12-31, with the
 [first implementation](https://github.com/noirbizarre/console-colors/commit/d620cd6f46aaa19e4a521e553d74bd29257b8bcc).
 
 ## Context
