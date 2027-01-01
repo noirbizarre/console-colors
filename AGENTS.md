@@ -37,19 +37,21 @@ A change to the precedence rules updates the crate documentation in `lib.rs`, th
 ```text
 src/
 ├── lib.rs          the public API and the precedence documentation
-├── args.rs         the `clap` feature: ColorArgs and the ColorChoice conversions
+├── args.rs         the `clap` feature: ColorArgs, parsing and the ColorChoice conversions
 ├── color.rs        ColorLevel, ColorSupport and Source
 ├── choice.rs       ColorChoice and the choice recorded for the process
 ├── context.rs      the environment and terminal inputs
 ├── detect.rs       the precedence policy
 ├── windows.rs      the activation of ANSI sequences in Windows consoles
+├── args/tests.rs   the tests of the parsing internals
 └── detect/tests.rs the detection tests
 tests/
 ├── args.rs         the `clap` feature
 ├── choice.rs       the choice recorded for the process
 └── windows.rs      the activation in real Windows consoles
 examples/
-├── clap.rs         the colors of `clap` help and errors
+├── clap.rs         the color options of `clap` with the least code
+├── clap_advanced.rs  the color options with a customized `clap` command
 └── console.rs      the detected result applied to `console`
 docs/adr/           the Architecture Decision Records
 ```

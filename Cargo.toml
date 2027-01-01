@@ -53,13 +53,17 @@ strip = true
 all-features = true
 
 [features]
-# The `--color` and `--no-color` options, as `ColorArgs`.
+# The `--color` and `--no-color` options, and the colors of the help and errors of `clap`.
 clap = ["dep:clap"]
 
 [dependencies]
 # None by default: the standard library reads the environment and detects terminals.
-# `std` is the only feature that `clap` requires. The application chooses the others.
-clap = { version = "4.5", optional = true, default-features = false, features = ["std"] }
+# `clap` requires `std`, and only gives the text of an error with its styles when `color` is enabled.
+# The application chooses the other features.
+clap = { version = "4.5", optional = true, default-features = false, features = [
+    "color",
+    "std",
+] }
 
 [dev-dependencies]
 # Only for the examples and documentation tests that show how to apply a result;

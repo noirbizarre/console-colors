@@ -74,18 +74,17 @@ cargo add console-colors --features clap
 ```
 
 ```rust,no_run
-use clap::Parser;
-use console_colors::{ColorArgs, set_color_choice};
-
-#[derive(Parser)]
+#[derive(clap::Parser)]
 struct Cli {
     #[command(flatten)]
-    color: ColorArgs,
+    color: console_colors::ColorArgs,
 }
 
-let cli = Cli::parse();
-set_color_choice(cli.color.choice());
+let cli: Cli = console_colors::parse();
 ```
+
+`parse()` replaces `Cli::parse()` and records the choice.
+Help and argument errors follow the choice too, although `clap` prints them while it parses.
 
 | Option | Choice |
 | --- | --- |
@@ -95,6 +94,27 @@ set_color_choice(cli.color.choice());
 
 Giving both is an argument error. A user can write the options before or after a subcommand.
 Without the feature, `clap` is not a dependency.
+
+An application that changes the command or how it is parsed uses `clap` directly.
+It gives the error to `exit_with_clap_error()`, which prints help and errors with the same colors as `parse()`:
+
+```rust,no_run
+use clap::Parser;
+use console_colors::{ColorArgs, exit_with_clap_error, set_color_choice};
+
+#[derive(Parser)]
+struct Cli {
+    #[command(flatten)]
+    color: ColorArgs,
+}
+
+let cli = Cli::try_parse().unwrap_or_else(|error| exit_with_clap_error(error));
+set_color_choice(cli.color.choice());
+```
+
+The [`clap` example](examples/clap.rs) shows the shortest code.
+The [`clap_advanced` example](examples/clap_advanced.rs) changes the version and styles of the command,
+keeps the choice of a configuration file and reports an error of the application.
 
 The feature also converts `ColorChoice` from and to `clap::ColorChoice`, for an application that declares its own option:
 
@@ -127,11 +147,10 @@ An application needs no separate step, and the detection can therefore change th
 `detect_with()` never changes a console.
 The [API documentation](https://docs.rs/console-colors) describes what happens when a console refuses the mode.
 
-## Use with `console` and `clap`
+## Use with `console`
 
-`console` and `clap` read the environment themselves, so an application gives them the detected result.
-
-For [`console`](https://docs.rs/console), set each stream at the start of the application.
+[`console`](https://docs.rs/console) reads the environment itself, so an application gives it the detected result.
+Set each stream at the start of the application.
 Crates that use the default `console` styles then follow the same result.
 
 ```rust
@@ -152,9 +171,6 @@ The [`console` example](examples/console.rs) also shows:
 - how to choose a color for each level;
 - how to keep redirected JSON free of color, even with `--color`;
 - how to color stderr in GitHub Actions logs, which have no terminal.
-
-[`clap`](https://docs.rs/clap) prints help and argument errors while it parses, and has one color setting for both.
-The [`clap` example](examples/clap.rs) shows how to color each one according to the stream it goes to.
 
 ## Precedence
 

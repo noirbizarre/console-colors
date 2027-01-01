@@ -8,13 +8,13 @@ use clap::Parser;
 use console::Style;
 use console_colors::{
     ColorArgs, ColorLevel, ColorSupport, Context, Source, Stream, detect_stream, detect_with,
-    set_color_choice,
 };
 
 #[derive(Parser)]
 struct Cli {
+    // Only read by `parse`, which records the choice.
     #[command(flatten)]
-    color: ColorArgs,
+    _color: ColorArgs,
 
     /// Write the report as JSON.
     #[arg(long)]
@@ -22,8 +22,7 @@ struct Cli {
 }
 
 fn main() {
-    let cli = Cli::parse();
-    set_color_choice(cli.color.choice());
+    let cli: Cli = console_colors::parse();
 
     // At the start of the application, so that every crate that uses the default styles follows.
     let stdout = detect_stream(Stream::Stdout);
