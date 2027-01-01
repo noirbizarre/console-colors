@@ -95,6 +95,11 @@ Help and argument errors follow the choice too, although `clap` prints them whil
 Giving both is an argument error. A user can write the options before or after a subcommand.
 Without the feature, `clap` is not a dependency.
 
+An application changes the default with `clap`, for example with `.mut_arg("color", |arg| arg.default_value("true"))`.
+An application with a configuration file calls `set_color_choice()` before `parse()`,
+so that help and errors follow it too.
+An option that the user gives wins over both.
+
 An application that changes the command or how it is parsed uses `clap` directly.
 It gives the error to `exit_with_clap_error()`, which prints help and errors with the same colors as `parse()`:
 
@@ -114,7 +119,7 @@ set_color_choice(cli.color.choice());
 
 The [`clap` example](examples/clap.rs) shows the shortest code.
 The [`clap_advanced` example](examples/clap_advanced.rs) changes the version and styles of the command,
-keeps the choice of a configuration file and reports an error of the application.
+and reports an error of the application.
 
 The feature also converts `ColorChoice` from and to `clap::ColorChoice`, for an application that declares its own option:
 

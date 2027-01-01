@@ -1,10 +1,12 @@
 //! The `--color` and `--no-color` options for applications that use `clap`,
 //! and the conversions between both `ColorChoice` types.
 
+use std::cmp::Ordering;
 use std::ffi::OsString;
 use std::io::Write;
 
 use clap::error::ErrorKind;
+use clap::parser::ValueSource;
 use clap::{Arg, ArgAction, ArgMatches, Args, Command, Error, FromArgMatches, Parser};
 
 use crate::{ColorChoice, Stream, detect_stream, set_color_choice};
@@ -44,7 +46,37 @@ const NO_COLOR: &str = "no_color";
 /// An application that uses them gives [`choice`](Self::choice) to [`set_color_choice`],
 /// and can use [`exit_with_clap_error`] for the help and the errors.
 ///
-/// Without the derive API, add the options with [`Args::augment_args`]
+/// # Another default
+///
+/// An application changes the default of an option with `clap`. An option that the user gives still wins:
+///
+/// ```
+/// use clap::{CommandFactory, FromArgMatches, Parser};
+/// use console_colors::{ColorArgs, ColorChoice};
+///
+/// #[derive(Parser)]
+/// struct Cli {
+///     #[command(flatten)]
+///     color: ColorArgs,
+/// }
+///
+/// let command = Cli::command().mut_arg("color", |arg| arg.default_value("true"));
+///
+/// let matches = command.clone().get_matches_from(["app"]);
+/// assert_eq!(Cli::from_arg_matches(&matches)?.color.choice(), ColorChoice::Always);
+///
+/// let matches = command.get_matches_from(["app", "--no-color"]);
+/// assert_eq!(Cli::from_arg_matches(&matches)?.color.choice(), ColorChoice::Never);
+/// # Ok::<(), clap::Error>(())
+/// ```
+///
+/// `clap` returns no value with the help or an error, so these do not follow this default.
+/// For a default that they follow, such as one from a configuration file,
+/// call [`set_color_choice`] before [`parse`], which keeps that choice when the user gives no option.
+///
+/// # Without the derive API
+///
+/// Add the options with [`Args::augment_args`]
 /// and read them with [`FromArgMatches::from_arg_matches`].
 /// The arguments have the identifiers `color` and `no_color`,
 /// which no other argument of the command can use.
@@ -89,10 +121,11 @@ impl Args for ColorArgs {
 
 impl FromArgMatches for ColorArgs {
     fn from_arg_matches(matches: &ArgMatches) -> Result<Self, Error> {
-        let (color, no_color) = (matches.get_flag(COLOR), matches.get_flag(NO_COLOR));
+        let (color, no_color) = (enabled_by(matches, COLOR), enabled_by(matches, NO_COLOR));
         // `clap` checks conflicts for each command before it shares the global options,
         // so it accepts one option before a subcommand and the other after it.
-        if color && no_color {
+        // With different sources there is no conflict: an option of the user replaces a default.
+        if color.is_some() && color == no_color {
             return Err(Error::raw(
                 ErrorKind::ArgumentConflict,
                 "the argument '--color' cannot be used with '--no-color'",
@@ -105,8 +138,9 @@ impl FromArgMatches for ColorArgs {
 
     fn update_from_arg_matches(&mut self, matches: &ArgMatches) -> Result<(), Error> {
         let updated = Self::from_arg_matches(matches)?;
-        // An update without either option keeps the previous choice.
-        if updated.choice != ColorChoice::Auto {
+        // An update without either option keeps the previous choice, which a default must not replace.
+        let source = enabled_by(matches, COLOR).max(enabled_by(matches, NO_COLOR));
+        if source > Some(ValueSource::DefaultValue) {
             *self = updated;
         }
         Ok(())
@@ -120,7 +154,8 @@ impl FromArgMatches for ColorArgs {
 /// It replaces [`Parser::parse`] in an application with [`ColorArgs`]:
 ///
 /// - `--color` or `--no-color` is recorded with [`set_color_choice`].
-///   Without either, a choice recorded before, such as one from a configuration file, does not change.
+///   Without either, the [default set with `clap`](ColorArgs#another-default) is recorded.
+///   Without a default, a choice recorded before, such as one from a configuration file, does not change.
 /// - Help and argument errors are printed with [`exit_with_clap_error`], so they follow the same choice.
 ///
 /// Only an application should call it, never a library, because it records the choice of the process.
@@ -197,7 +232,7 @@ pub fn exit_with_clap_error(error: Error) -> ! {
     std::process::exit(error.exit_code())
 }
 
-/// Records an option of the user, which replaces a choice recorded before.
+/// Records the choice of the arguments, which replaces a choice recorded before.
 fn record(choice: ColorChoice) {
     // Without an option, the choice of a configuration file still applies.
     if choice != ColorChoice::Auto {
@@ -211,19 +246,23 @@ fn try_parse_from<C: Parser>(
 ) -> Result<(C, ColorChoice), Error> {
     let mut matches = C::command().try_get_matches_from(args)?;
     // Before the conversion, which removes the values from the matches.
-    let choice = choice_of(given(&matches, COLOR), given(&matches, NO_COLOR));
+    let choice = choice_of(enabled_by(&matches, COLOR), enabled_by(&matches, NO_COLOR));
     let cli =
         C::from_arg_matches_mut(&mut matches).map_err(|error| error.format(&mut C::command()))?;
     Ok((cli, choice))
 }
 
-/// Whether the command or one of its subcommands received the flag.
-fn given(matches: &ArgMatches, id: &str) -> bool {
+/// What enabled the flag in the command or one of its subcommands, or `None` when it is not enabled.
+fn enabled_by(matches: &ArgMatches, id: &str) -> Option<ValueSource> {
     // The application may not have `ColorArgs`, or may have another argument with this name.
-    matches!(matches.try_get_one::<bool>(id), Ok(Some(true)))
-        || matches
-            .subcommand()
-            .is_some_and(|(_, matches)| given(matches, id))
+    let source = match matches.try_get_one::<bool>(id) {
+        Ok(Some(true)) => matches.value_source(id),
+        _ => None,
+    };
+    let nested = matches
+        .subcommand()
+        .and_then(|(_, matches)| enabled_by(matches, id));
+    source.max(nested)
 }
 
 /// The choice in arguments that `clap` did not accept.
@@ -237,12 +276,14 @@ fn choice_in(args: impl IntoIterator<Item = OsString>) -> ColorChoice {
     choice_of(color, no_color)
 }
 
-/// The choice for two flags. Both together are an error that is reported elsewhere, so they choose nothing.
-fn choice_of(color: bool, no_color: bool) -> ColorChoice {
-    match (color, no_color) {
-        (true, false) => ColorChoice::Always,
-        (false, true) => ColorChoice::Never,
-        _ => ColorChoice::Auto,
+/// The choice for two flags: the greater one wins, so an option of the user wins over a default.
+///
+/// Two equal flags choose nothing: neither is enabled, or both are, which is an error reported elsewhere.
+fn choice_of<T: Ord>(color: T, no_color: T) -> ColorChoice {
+    match color.cmp(&no_color) {
+        Ordering::Greater => ColorChoice::Always,
+        Ordering::Less => ColorChoice::Never,
+        Ordering::Equal => ColorChoice::Auto,
     }
 }
 

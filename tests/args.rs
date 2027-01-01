@@ -1,7 +1,7 @@
 //! The `--color` and `--no-color` options of the `clap` feature.
 
 use clap::error::ErrorKind;
-use clap::{Args, Command, FromArgMatches, Parser, Subcommand};
+use clap::{Args, Command, CommandFactory, FromArgMatches, Parser, Subcommand};
 use console_colors::{ColorArgs, ColorChoice};
 
 #[derive(Debug, Parser)]
@@ -82,6 +82,60 @@ fn an_update_without_an_option_keeps_the_choice() {
     assert_eq!(cli.color.choice(), ColorChoice::Never);
     cli.try_update_from(["app", "--color"]).unwrap();
     assert_eq!(cli.color.choice(), ColorChoice::Always);
+}
+
+/// The choice that the arguments select when one option is enabled by default.
+fn parse_with_default(option: &str, args: &[&str]) -> Result<ColorChoice, ErrorKind> {
+    Cli::command()
+        .mut_arg(option, |arg| arg.default_value("true"))
+        .try_get_matches_from([&["app"], args].concat())
+        .and_then(|matches| Cli::from_arg_matches(&matches))
+        .map(|cli| cli.color.choice())
+        .map_err(|error| error.kind())
+}
+
+#[test]
+fn an_option_wins_over_a_default_set_with_clap() {
+    for (default, choice) in [
+        ("color", ColorChoice::Always),
+        ("no_color", ColorChoice::Never),
+    ] {
+        assert_eq!(parse_with_default(default, &[]), Ok(choice));
+        assert_eq!(parse_with_default(default, &["check"]), Ok(choice));
+        for (option, choice) in [
+            ("--color", ColorChoice::Always),
+            ("--no-color", ColorChoice::Never),
+        ] {
+            assert_eq!(parse_with_default(default, &[option]), Ok(choice));
+            assert_eq!(parse_with_default(default, &["check", option]), Ok(choice));
+            assert_eq!(parse_with_default(default, &[option, "check"]), Ok(choice));
+        }
+    }
+}
+
+#[test]
+fn both_options_are_rejected_with_a_default() {
+    for args in [
+        ["--color", "--no-color"].as_slice(),
+        &["--color", "check", "--no-color"],
+    ] {
+        assert_eq!(
+            parse_with_default("color", args),
+            Err(ErrorKind::ArgumentConflict)
+        );
+    }
+}
+
+#[test]
+fn a_default_does_not_replace_the_choice_in_an_update() {
+    let command = ColorArgs::augment_args(Command::new("app"))
+        .mut_arg("color", |arg| arg.default_value("true"));
+    let mut args = ColorArgs::default();
+    let matches = command.clone().get_matches_from(["app", "--no-color"]);
+    args.update_from_arg_matches(&matches).unwrap();
+    args.update_from_arg_matches(&command.get_matches_from(["app"]))
+        .unwrap();
+    assert_eq!(args.choice(), ColorChoice::Never);
 }
 
 #[test]

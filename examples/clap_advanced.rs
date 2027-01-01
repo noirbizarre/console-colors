@@ -9,9 +9,7 @@
 use clap::builder::styling::{AnsiColor, Styles};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use console_colors::{
-    ColorArgs, ColorChoice, Stream, detect_stream, exit_with_clap_error, set_color_choice,
-};
+use console_colors::{ColorArgs, Stream, detect_stream, exit_with_clap_error, set_color_choice};
 
 #[derive(Parser)]
 struct Cli {
@@ -33,23 +31,12 @@ enum Command {
 }
 
 fn main() {
-    // Before parsing, so that help and errors follow the configuration too.
-    set_color_choice(configured_choice());
-
     let cli = parse().unwrap_or_else(|error| exit_with_clap_error(error));
-    // Only when the user gives an option, so that the configuration still applies without one.
-    if cli.color.choice() != ColorChoice::Auto {
-        set_color_choice(cli.color.choice());
-    }
+    set_color_choice(cli.color.choice());
 
     let Command::Check { jobs } = cli.command;
     println!("jobs: {jobs}");
     println!("{:?}", detect_stream(Stream::Stdout));
-}
-
-/// The choice of a configuration file, which a real application would read here.
-fn configured_choice() -> ColorChoice {
-    ColorChoice::Auto
 }
 
 /// Any way to parse works, because `clap` returns the help and the errors instead of printing them.
